@@ -202,6 +202,7 @@
   {% for group in groups %}
   <a href="#{{ group.name | slugify }}" data-nav="{{ group.name | slugify }}">{{ group.name }}<span class="count">{{ group.items | size }}</span></a>
   {% endfor %}
+  <a href="code/">Code</a>
 </nav>
 
 <main>
@@ -225,6 +226,13 @@
         </div>
       </a>
       {% endfor %}
+      <a class="card" href="code/">
+        <div class="cover"><img src="code/vignettes/10.jpg" alt="Code" loading="lazy"></div>
+        <div class="label">
+          <strong>Code</strong>
+          <span>planches interactives</span>
+        </div>
+      </a>
     </div>
   </div>
 

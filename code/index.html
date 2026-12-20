@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Code</title>
+<style>
+  :root { --bg: #0e1116; --surface: #161b24; --border: #2a3342; --text: #e8ecf3; --muted: #9aa4b5; --accent: #5eb8ff; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; min-height: 100vh; }
+  header { padding: 2.2rem 1.5rem 1rem; text-align: center; }
+  header h1 { font-size: 1.7rem; font-weight: 600; letter-spacing: 0.02em; }
+  header p { color: var(--muted); margin-top: 0.4rem; font-size: 0.95rem; }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 0.8rem 1.5rem 1.4rem; }
+  nav a { color: var(--text); text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.42rem 1.05rem; font-size: 0.9rem; transition: border-color 0.15s, color 0.15s; }
+  nav a:hover { border-color: var(--accent); color: var(--accent); }
+  nav a.active { border-color: var(--accent); color: var(--accent); background: #14202e; }
+  main { max-width: 1400px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+  .grid figure { border-radius: 10px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); cursor: zoom-in; transition: transform 0.15s, border-color 0.15s; }
+  .grid figure:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .grid img { width: 100%; aspect-ratio: 1 / 1.09; object-fit: cover; display: block; background: #0a0d12; }
+  .grid figcaption { padding: 0.6rem 0.8rem 0.7rem; font-size: 0.9rem; text-align: center; line-height: 1.25; }
+
+  /* Visionneuse */
+  #vue { display: none; position: fixed; inset: 0; background: rgba(5, 8, 12, 0.97); z-index: 50; align-items: center; justify-content: center; }
+  #vue.ouverte { display: flex; }
+  #planche { position: relative; line-height: 0; user-select: none; -webkit-user-select: none; }
+  #planche img { display: block; max-width: 88vw; max-height: 86vh; width: auto; height: auto; border-radius: 6px; box-shadow: 0 10px 60px rgba(0,0,0,0.6); }
+  #planche svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #planche svg * { fill: transparent; stroke: none; -webkit-tap-highlight-color: transparent; }
+  .mot {
+    position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 62%;
+    font-family: "Cormorant Garamond", Garamond, "Palatino Linotype", Georgia, serif;
+    font-style: italic; font-size: clamp(16px, 3.2vmin, 32px); line-height: 1.2;
+    color: #f6e3b0; text-align: center; text-wrap: balance; pointer-events: none;
+    text-shadow: 0 0 6px #000, 0 0 14px #000, 0 0 28px rgba(0,0,0,.9), 0 0 2px rgba(255,200,110,.6);
+    opacity: 0; filter: blur(7px); transition: opacity 2.4s ease-in, filter 2.4s ease-in;
+  }
+  .mot.vu { opacity: 1; filter: blur(0); transition: opacity .9s ease-out, filter .9s ease-out; }
+  #vue .bouton { position: absolute; background: none; border: none; color: #cfd8e6; font-size: 2.4rem; cursor: pointer; padding: 1rem; line-height: 1; user-select: none; }
+  #vue .bouton:hover { color: #fff; }
+  #fermer { top: 0.5rem; right: 1rem; }
+  #plein { top: 0.5rem; right: 4.2rem; font-size: 2rem !important; }
+  #avant { left: 0.5rem; top: 50%; transform: translateY(-50%); }
+  #apres { right: 0.5rem; top: 50%; transform: translateY(-50%); }
+  #legende { position: absolute; bottom: 0.9rem; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 0.9rem; padding: 0 1rem; }
+  #legende strong { color: var(--text); font-weight: 600; }
+  /* Plein écran : l'image seule */
+  #vue.plein { background: #000; }
+  #vue.plein #planche img { max-width: 100vw; max-height: 100vh; border-radius: 0; box-shadow: none; }
+  #vue.plein .bouton, #vue.plein #legende { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Code</h1>
+  <p>Cliquez sur une image pour l'ouvrir, puis promenez la souris dessus</p>
+</header>
+
+<nav>
+  <a href="../">Galerie d'images</a>
+  <a href="./" class="active">Code</a>
+</nav>
+
+<main><div class="grid" id="grille"></div></main>
+
+<div id="vue">
+  <button class="bouton" id="plein" title="Plein écran (&uarr;)">&uarr;</button>
+  <button class="bouton" id="fermer" title="Fermer (Échap)">&times;</button>
+  <button class="bouton" id="avant" title="Précédente (&larr;)">&#8249;</button>
+  <div id="planche"><img alt="" draggable="false"><svg preserveAspectRatio="none"></svg></div>
+  <button class="bouton" id="apres" title="Suivante (&rarr;)">&#8250;</button>
+  <div id="legende"></div>
+</div>
+
+<script src="planches.js?v=7807"></script>
+<script>
+  const grille = document.getElementById('grille'), vue = document.getElementById('vue');
+  const planche = document.getElementById('planche'), image = planche.querySelector('img'), calque = planche.querySelector('svg');
+  const legende = document.getElementById('legende');
+  let courante = -1;
+
+  PLANCHES.forEach((p, i) => {
+    const f = document.createElement('figure');
+    f.innerHTML = '<img src="vignettes/' + p.f + '" alt="" loading="lazy"><figcaption></figcaption>';
+    f.querySelector('figcaption').textContent = p.t;
+    f.addEventListener('click', () => montrer(i));
+    grille.appendChild(f);
+  });
+
+  function montrer(i) {
+    const n = PLANCHES.length;
+    courante = i = (i + n) % n;
+    const p = PLANCHES[i];
+    planche.querySelectorAll('.mot').forEach(m => m.remove());
+    calque.innerHTML = '';
+    image.src = 'planches/' + p.f;
+    calque.setAttribute('viewBox', '0 0 ' + p.l + ' ' + p.h);
+    calque.innerHTML = p.z;
+    // Un seul texte par zone, à place fixe : il paraît au survol, s'efface peu après le départ.
+    const mots = {};
+    calque.querySelectorAll('[data-mot]').forEach(zone => {
+      const cle = zone.dataset.mot + '|' + zone.dataset.x + '|' + zone.dataset.y;
+      const neuf = !mots[cle];
+      const mot = mots[cle] || (mots[cle] = document.createElement('div'));
+      if (neuf) {
+        mot.className = 'mot';
+        mot.textContent = zone.dataset.mot;
+        mot.style.top = (zone.dataset.y / p.h * 100) + '%';
+        planche.appendChild(mot);
+      }
+      const placer = () => {
+        const l = planche.clientWidth, demi = mot.offsetWidth / 2 + 6;
+        mot.style.left = Math.min(Math.max(zone.dataset.x / p.l * l, demi), l - demi) + 'px';
+      };
+      zone.addEventListener('pointerenter', () => { clearTimeout(mot.attente); placer(); mot.classList.add('vu'); });
+      zone.addEventListener('pointerleave', e => {
+        clearTimeout(mot.attente);
+        mot.attente = setTimeout(() => mot.classList.remove('vu'), e.pointerType === 'mouse' ? 1200 : 3000);
+      });
+    });
+    legende.innerHTML = '<strong></strong> — ' + (i + 1) + ' / ' + n + ' · ← → pour changer d\'image · ↑ plein écran';
+    legende.querySelector('strong').textContent = p.t;
+    document.title = p.t;
+    vue.classList.add('ouverte');
+    [i - 1, i + 1].forEach(j => { new Image().src = 'planches/' + PLANCHES[(j + n) % n].f; });
+  }
+
+  function pleinEcran(oui) {
+    vue.classList.toggle('plein', oui);
+    if (oui && !document.fullscreenElement && vue.requestFullscreen) vue.requestFullscreen().catch(() => {});
+    if (!oui && document.fullscreenElement) document.exitFullscreen();
+  }
+  // Sortie par Échap ou par le navigateur : revenir à la vue ordinaire.
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) vue.classList.remove('plein'); });
+
+  function fermer() {
+    pleinEcran(false);
+    vue.classList.remove('ouverte');
+    image.removeAttribute('src');
+    document.title = 'Code';
+  }
+
+  document.getElementById('fermer').addEventListener('click', fermer);
+  document.getElementById('plein').addEventListener('click', () => pleinEcran(true));
+  document.getElementById('avant').addEventListener('click', () => montrer(courante - 1));
+  document.getElementById('apres').addEventListener('click', () => montrer(courante + 1));
+  vue.addEventListener('click', e => { if (e.target === vue && !vue.classList.contains('plein')) fermer(); });
+  document.addEventListener('keydown', e => {
+    if (!vue.classList.contains('ouverte')) return;
+    if (e.key === 'ArrowLeft') montrer(courante - 1);
+    else if (e.key === 'ArrowRight') montrer(courante + 1);
+    else if (e.key === 'ArrowUp') pleinEcran(true);
+    else if (e.key === 'ArrowDown') pleinEcran(false);
+    else if (e.key === 'Escape') { if (vue.classList.contains('plein')) pleinEcran(false); else fermer(); }
+    else return;
+    e.preventDefault();
+  });
+</script>
+
+</body>
+</html>

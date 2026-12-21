@@ -40,7 +40,8 @@
   /* Visionneuse */
   #vue { display: none; position: fixed; inset: 0; background: rgba(5, 8, 12, 0.97); z-index: 50; align-items: center; justify-content: center; }
   #vue.ouverte { display: flex; }
-  #planche { position: relative; line-height: 0; user-select: none; -webkit-user-select: none; }
+  #planche { position: relative; line-height: 0; user-select: none; -webkit-user-select: none; transition: opacity 0.45s; }
+  #planche.change { opacity: 0; }
   #planche img { display: block; max-width: 88vw; max-height: 86vh; width: auto; height: auto; border-radius: 6px; box-shadow: 0 10px 60px rgba(0,0,0,0.6); }
   #planche svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   #planche svg * { fill: transparent; stroke: none; -webkit-tap-highlight-color: transparent; }
@@ -93,11 +94,13 @@
 <div id="vue">
   <button class="bouton" id="plein" title="Plein écran (&uarr;)">&uarr;</button>
   <button class="bouton" id="fermer" title="Fermer (Échap)">&times;</button>
+  <button class="bouton" id="avant" title="Tirer une autre carte (&larr;)">&#8249;</button>
   <div id="planche"><img alt="" draggable="false"><svg preserveAspectRatio="none"></svg></div>
+  <button class="bouton" id="apres" title="Tirer une autre carte (&rarr;)">&#8250;</button>
   <div id="legende"></div>
 </div>
 
-<script src="planches.js?v=6111"></script>
+<script src="planches.js?v=8408"></script>
 <script>
   const HAUT = 1312 / 1199, PIED = 34;               // proportion d'une carte, place du titre dessous
 
@@ -141,6 +144,8 @@
   // --- Visionneuse : une carte du tirage, avec ses textes au survol ---
   function montrer() {
     const p = tiree;
+    planche.classList.add('change');
+    image.onload = () => planche.classList.remove('change');
     planche.querySelectorAll('.mot').forEach(m => m.remove());
     calque.innerHTML = '';
     image.src = 'planches/' + p.f;
@@ -168,9 +173,16 @@
         mot.attente = setTimeout(() => mot.classList.remove('vu'), e.pointerType === 'mouse' ? 1200 : 3000);
       });
     });
-    legende.innerHTML = '<strong></strong> · ↑ plein écran';
+    legende.innerHTML = '<strong></strong> · ← → pour tirer une autre carte · ↑ plein écran';
     legende.querySelector('strong').textContent = p.t;
     vue.classList.add('ouverte');
+  }
+
+  // Depuis la vue agrandie, plein écran compris : une autre carte, tirée au hasard.
+  function autreCarte() {
+    clearTimeout(attente);
+    planche.classList.add('change');
+    attente = setTimeout(() => { tirer(); montrer(); }, 300);
   }
 
   function pleinEcran(oui) {
@@ -190,11 +202,14 @@
   }
 
   document.getElementById('fermer').addEventListener('click', fermer);
+  document.getElementById('avant').addEventListener('click', autreCarte);
+  document.getElementById('apres').addEventListener('click', autreCarte);
   bascule.addEventListener('click', () => { pleinEcran(!vue.classList.contains('plein')); bascule.blur(); });
   vue.addEventListener('click', e => { if (e.target === vue && !vue.classList.contains('plein')) fermer(); });
   window.addEventListener('keydown', e => {
     if (!vue.classList.contains('ouverte')) return;
-    if (e.key === 'ArrowUp') pleinEcran(true);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') autreCarte();
+    else if (e.key === 'ArrowUp') pleinEcran(true);
     else if (e.key === 'ArrowDown') pleinEcran(false);
     else if (e.key === 'Escape') { if (vue.classList.contains('plein')) pleinEcran(false); else fermer(); }
     else return;

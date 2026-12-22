@@ -62,6 +62,11 @@
   #plein { top: 0.5rem; right: 4.2rem; font-size: 2rem !important; }
   #son { top: 0.5rem; right: 7.4rem; font-size: 1.7rem !important; padding-top: 1.25rem !important; }
   #son.muet { opacity: 0.45; text-decoration: line-through; }
+  #auto { top: 0.5rem; right: 10.4rem; padding-top: 1.45rem !important; }
+  #auto svg { display: block; width: 1.5rem; height: 1.5rem; fill: currentColor; }
+  #auto .pause, #auto.actif .lecture { display: none; }
+  #auto.actif .pause { display: block; }
+  #auto.actif { color: var(--or); opacity: 1 !important; }
   #avant { left: 0.5rem; top: 50%; transform: translateY(-50%); }
   #apres { right: 0.5rem; top: 50%; transform: translateY(-50%); }
   #vue.seule #avant, #vue.seule #apres { display: none; }
@@ -75,6 +80,7 @@
   #vue.plein .bouton:hover { opacity: 1; }
   #vue.plein #plein { right: 1rem; }
   #vue.plein #son { right: 4.2rem; }
+  #vue.plein #auto { right: 7.2rem; }
 </style>
 </head>
 <body>
@@ -96,6 +102,9 @@
 </section>
 
 <div id="vue">
+  <button class="bouton" id="auto" title="Défilement automatique (espace)">
+    <svg class="lecture" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="pause" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>
+  </button>
   <button class="bouton" id="son" title="Couper la voix">&#9834;</button>
   <button class="bouton" id="plein" title="Plein écran (&uarr;)">&uarr;</button>
   <button class="bouton" id="fermer" title="Fermer (Échap)">&times;</button>
@@ -105,7 +114,7 @@
   <div id="legende"></div>
 </div>
 
-<script src="planches.js?v=58414"></script>
+<script src="planches.js?v=62043"></script>
 <script>
   const HAUT = 1312 / 1199, PIED = 34;               // proportion d'une carte, place du titre dessous
 
@@ -114,6 +123,8 @@
   const image = planche.querySelector('img'), calque = planche.querySelector('svg');
   const legende = document.getElementById('legende'), bascule = document.getElementById('plein');
   let tiree = null, attente;
+  let auto = false;                                  // défilement automatique : sans revoir une image avant la fin
+  const vues = new Set();
 
   // Les textes : 'defile' = ils passent d'eux-mêmes à l'ouverture de l'image, dans l'ordre de la phrase ;
   //              'survol' = ils paraissent au passage de la souris.
@@ -128,8 +139,10 @@
 
   function tirer() {
     let p;
-    do { const a = new Uint32Array(1); crypto.getRandomValues(a); p = PLANCHES[a[0] % PLANCHES.length]; } while (p === tiree);
+    do { const a = new Uint32Array(1); crypto.getRandomValues(a); p = PLANCHES[a[0] % PLANCHES.length]; } while (p === tiree || (auto && vues.has(p)));
     tiree = p;
+    vues.add(p);
+    if (vues.size >= PLANCHES.length) vues.clear();   // toutes vues : on recommence
     titre.textContent = p.t;
     recto.onload = () => { carte.classList.add('vue'); encore.classList.add('pret'); };
     recto.src = 'planches/' + p.f;
@@ -160,6 +173,7 @@
     const voix = TEXTES === 'defile' ? preparerVoix(p) : null;
     image.onload = () => { planche.classList.remove('change'); if (TEXTES === 'defile') derouler(p, voix); };
     calque.innerHTML = '';
+    image.onerror = () => { if (auto && vue.classList.contains('ouverte')) attente = setTimeout(autreCarte, 3000); };
     image.src = 'planches/' + p.f;
     calque.setAttribute('viewBox', '0 0 ' + p.l + ' ' + p.h);
     if (TEXTES === 'survol') calque.innerHTML = p.z;
@@ -188,14 +202,17 @@
     legende.innerHTML = '<strong></strong> · ← → pour tirer une autre carte · ↑ plein écran';
     legende.querySelector('strong').textContent = p.t;
     vue.classList.add('ouverte');
+    if (auto) garderAllume(true);
   }
 
   // --- Défilement : chaque texte paraît, reste pendant que le suivant arrive, s'efface à l'arrivée du troisième ---
-  let passage, seance = 0, defile = [];
+  const SILENCE = 2200;                              // défilement automatique : le dernier texte s'évanouit, puis l'image reste seule un instant
+  let passage, seance = 0, defile = [], fini = false;
   function arreter() {
     clearTimeout(passage);
     taire();
     seance++;
+    fini = false;
     defile = [];
     planche.querySelectorAll('.mot').forEach(m => m.remove());
   }
@@ -219,6 +236,7 @@
         duree = Math.max(duree, dire(p, i));           // le texte suivant attend la voix, ou presque
       }
       if (i <= defile.length) passage = setTimeout(suite, duree, i + 1);
+      else { fini = true; if (auto) passage = setTimeout(autreCarte, SILENCE); }
     };
     passage = setTimeout(suite, DEBUT, 0);
   }
@@ -318,6 +336,31 @@
   });
   montrerSon();
 
+  // --- Défilement automatique : l'image suivante arrive quand le dernier texte s'est évanoui ---
+  const boutonAuto = document.getElementById('auto');
+  let veille = null;
+  async function garderAllume(oui) {                 // sur téléphone, l'écran ne doit pas s'éteindre en route
+    try {
+      if (oui && !veille && navigator.wakeLock) {
+        veille = await navigator.wakeLock.request('screen');
+        veille.addEventListener('release', () => { veille = null; });
+        if (!auto || !vue.classList.contains('ouverte')) veille.release();
+      } else if (!oui && veille) veille.release();
+    } catch (e) {}
+  }
+  function basculerAuto() {
+    auto = !auto;
+    boutonAuto.classList.toggle('actif', auto);
+    boutonAuto.title = auto ? 'Arrêter le défilement automatique (espace)' : 'Défilement automatique (espace)';
+    boutonAuto.blur();
+    garderAllume(auto);
+    if (fini) { clearTimeout(passage); if (auto) autreCarte(); }   // textes déjà passés : on enchaîne tout de suite
+  }
+  boutonAuto.addEventListener('click', basculerAuto);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && auto && vue.classList.contains('ouverte')) garderAllume(true);
+  });
+
   // Depuis la vue agrandie, plein écran compris : une autre carte, tirée au hasard.
   function autreCarte() {
     clearTimeout(attente);
@@ -338,7 +381,9 @@
   function fermer() {
     pleinEcran(false);
     vue.classList.remove('ouverte');
+    clearTimeout(attente);
     arreter();
+    garderAllume(false);
     image.removeAttribute('src');
   }
 
@@ -350,6 +395,7 @@
   window.addEventListener('keydown', e => {
     if (!vue.classList.contains('ouverte')) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') autreCarte();
+    else if (e.key === ' ') basculerAuto();
     else if (e.key === 'ArrowUp') pleinEcran(true);
     else if (e.key === 'ArrowDown') pleinEcran(false);
     else if (e.key === 'Escape') { if (vue.classList.contains('plein')) pleinEcran(false); else fermer(); }

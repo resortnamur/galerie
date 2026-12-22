@@ -60,6 +60,8 @@
   #vue .bouton:hover { color: #fff; }
   #fermer { top: 0.5rem; right: 1rem; }
   #plein { top: 0.5rem; right: 4.2rem; font-size: 2rem !important; }
+  #son { top: 0.5rem; right: 7.4rem; font-size: 1.7rem !important; padding-top: 1.25rem !important; }
+  #son.muet { opacity: 0.45; text-decoration: line-through; }
   #avant { left: 0.5rem; top: 50%; transform: translateY(-50%); }
   #apres { right: 0.5rem; top: 50%; transform: translateY(-50%); }
   #vue.seule #avant, #vue.seule #apres { display: none; }
@@ -72,6 +74,7 @@
   #vue.plein .bouton { opacity: 0.45; text-shadow: 0 0 8px #000, 0 0 3px #000; z-index: 2; }
   #vue.plein .bouton:hover { opacity: 1; }
   #vue.plein #plein { right: 1rem; }
+  #vue.plein #son { right: 4.2rem; }
 </style>
 </head>
 <body>
@@ -93,6 +96,7 @@
 </section>
 
 <div id="vue">
+  <button class="bouton" id="son" title="Couper la voix">&#9834;</button>
   <button class="bouton" id="plein" title="Plein écran (&uarr;)">&uarr;</button>
   <button class="bouton" id="fermer" title="Fermer (Échap)">&times;</button>
   <button class="bouton" id="avant" title="Tirer une autre carte (&larr;)">&#8249;</button>
@@ -101,7 +105,7 @@
   <div id="legende"></div>
 </div>
 
-<script src="planches.js?v=43888"></script>
+<script src="planches.js?v=58414"></script>
 <script>
   const HAUT = 1312 / 1199, PIED = 34;               // proportion d'une carte, place du titre dessous
 
@@ -152,8 +156,9 @@
   function montrer() {
     const p = tiree;
     planche.classList.add('change');
-    image.onload = () => { planche.classList.remove('change'); if (TEXTES === 'defile') derouler(p); };
     arreter();
+    const voix = TEXTES === 'defile' ? preparerVoix(p) : null;
+    image.onload = () => { planche.classList.remove('change'); if (TEXTES === 'defile') derouler(p, voix); };
     calque.innerHTML = '';
     image.src = 'planches/' + p.f;
     calque.setAttribute('viewBox', '0 0 ' + p.l + ' ' + p.h);
@@ -186,14 +191,18 @@
   }
 
   // --- Défilement : chaque texte paraît, reste pendant que le suivant arrive, s'efface à l'arrivée du troisième ---
-  let passage, defile = [];
+  let passage, seance = 0, defile = [];
   function arreter() {
     clearTimeout(passage);
+    taire();
+    seance++;
     defile = [];
     planche.querySelectorAll('.mot').forEach(m => m.remove());
   }
-  function derouler(p) {
-    arreter();
+  async function derouler(p, voix) {
+    const moi = seance;
+    await Promise.race([voix, new Promise(r => setTimeout(r, 3000))]);   // réseau lent : les textes n'attendent pas plus
+    if (moi !== seance) return;
     defile = p.o.map(([texte, x, y]) => {
       const mot = document.createElement('div');
       mot.className = 'mot furtif';
@@ -204,8 +213,12 @@
     placerTextes();
     const suite = i => {
       if (i > 1) defile[i - 2].mot.classList.remove('vu');
-      if (i < defile.length) defile[i].mot.classList.add('vu');
-      if (i <= defile.length) passage = setTimeout(suite, pas(p.o[Math.min(i, defile.length - 1)][0]), i + 1);
+      let duree = pas(p.o[Math.min(i, defile.length - 1)][0]);
+      if (i < defile.length) {
+        defile[i].mot.classList.add('vu');
+        duree = Math.max(duree, dire(p, i));           // le texte suivant attend la voix, ou presque
+      }
+      if (i <= defile.length) passage = setTimeout(suite, duree, i + 1);
     };
     passage = setTimeout(suite, DEBUT, 0);
   }
@@ -226,6 +239,84 @@
     });
   }
   new ResizeObserver(placerTextes).observe(planche);
+
+  // --- La voix : à chaque ouverture, au hasard, une femme, un homme, ou les deux qui alternent ---
+  const bouton = document.getElementById('son');
+  let muet = false, ctx, sortie, salle, partition = null, sources = [];
+  try { muet = localStorage.getItem('code-muet') === '1'; } catch (e) {}
+
+  function ouvrirSon() {                             // à appeler dans un geste du lecteur, sinon le navigateur refuse
+    if (!ctx) {
+      const Contexte = window.AudioContext || window.webkitAudioContext;
+      if (!Contexte) return false;
+      ctx = new Contexte();
+      const n = Math.floor(ctx.sampleRate * 1.6), echo = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = echo.getChannelData(c);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      }
+      sortie = ctx.createGain(); sortie.gain.value = 0.9;
+      salle = ctx.createConvolver(); salle.buffer = echo;
+      const retour = ctx.createGain(); retour.gain.value = 0.35;
+      sortie.connect(ctx.destination);
+      sortie.connect(salle); salle.connect(retour); retour.connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    return true;
+  }
+
+  async function preparerVoix(p) {
+    partition = null;
+    if (muet || !p.v || !ouvrirSon()) return;
+    const moi = seance, tour = ['f', 'h', Math.random() < 0.5 ? 'fh' : 'hf'][Math.floor(Math.random() * 3)];
+    const sons = {};
+    try {
+      await Promise.all([...new Set(tour)].map(async v => {
+        const r = await fetch('voix/' + p.f.replace('.jpg', '-' + v + '.mp3?' + p.v.k));
+        if (!r.ok) throw new Error(r.status);
+        const octets = await r.arrayBuffer();
+        sons[v] = await new Promise((ok, non) => ctx.decodeAudioData(octets, ok, non));
+      }));
+    } catch (e) { return; }                          // pas de voix : les textes défilent seuls
+    if (moi === seance) partition = { p, tour, sons };
+  }
+
+  function dire(p, i) {                              // murmure le texte i ; rend le temps avant le suivant, 0 s'il reste muet
+    if (muet || !partition || partition.p !== p || ctx.state !== 'running') return 0;
+    const v = partition.tour[i % partition.tour.length], [debut, duree] = p.v[v][i];
+    const s = ctx.createBufferSource();
+    s.buffer = partition.sons[v];
+    let bout = s;
+    if (ctx.createStereoPanner) {                    // la voix vient du côté du signe
+      bout = ctx.createStereoPanner();
+      bout.pan.value = (p.o[i][1] / p.l - 0.5) * 1.5;
+      s.connect(bout);
+    }
+    bout.connect(sortie);
+    s.start(0, debut / 1000, duree / 1000 + 0.15);
+    sources.push(s);
+    // Une seule voix : les murmures se touchent à peine. Deux voix : une fois sur deux, la seconde coupe la première.
+    const coupe = partition.tour.length > 1 && Math.random() < 0.5 ? 0.25 + Math.random() * 0.4 : 0;
+    return duree - Math.max(400, duree * coupe);
+  }
+
+  function taire() {
+    sources.forEach(s => { try { s.stop(); } catch (e) {} });
+    sources = [];
+  }
+
+  function montrerSon() {
+    bouton.classList.toggle('muet', muet);
+    bouton.title = muet ? 'Rétablir la voix' : 'Couper la voix';
+  }
+  bouton.addEventListener('click', () => {
+    muet = !muet;
+    try { localStorage.setItem('code-muet', muet ? '1' : '0'); } catch (e) {}
+    montrerSon();
+    bouton.blur();
+    if (muet) taire(); else if (!partition && tiree) preparerVoix(tiree);
+  });
+  montrerSon();
 
   // Depuis la vue agrandie, plein écran compris : une autre carte, tirée au hasard.
   function autreCarte() {

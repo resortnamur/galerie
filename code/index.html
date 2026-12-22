@@ -54,6 +54,8 @@
     opacity: 0; filter: blur(7px); transition: opacity 2.4s ease-in, filter 2.4s ease-in;
   }
   .mot.vu { opacity: 1; filter: blur(0); transition: opacity .9s ease-out, filter .9s ease-out; }
+  .mot.furtif { transition: opacity 1.1s ease-in, filter 1.1s ease-in; }
+  .mot.furtif.vu { transition: opacity .7s ease-out, filter .7s ease-out; }
   #vue .bouton { position: absolute; background: none; border: none; color: #cfd8e6; font-size: 2.4rem; cursor: pointer; padding: 1rem; line-height: 1; user-select: none; }
   #vue .bouton:hover { color: #fff; }
   #fermer { top: 0.5rem; right: 1rem; }
@@ -99,7 +101,7 @@
   <div id="legende"></div>
 </div>
 
-<script src="planches.js?v=45028"></script>
+<script src="planches.js?v=43888"></script>
 <script>
   const HAUT = 1312 / 1199, PIED = 34;               // proportion d'une carte, place du titre dessous
 
@@ -108,6 +110,12 @@
   const image = planche.querySelector('img'), calque = planche.querySelector('svg');
   const legende = document.getElementById('legende'), bascule = document.getElementById('plein');
   let tiree = null, attente;
+
+  // Les textes : 'defile' = ils passent d'eux-mêmes à l'ouverture de l'image, dans l'ordre de la phrase ;
+  //              'survol' = ils paraissent au passage de la souris.
+  const TEXTES = 'defile';
+  const DEBUT = 1000;                                // temps laissé à l'image seule avant le premier texte (ms)
+  const pas = mot => 1000 + 16 * mot.length;         // temps avant le texte suivant : un peu plus pour un long
 
   // --- Une carte, face cachée : un clic la tire au hasard, un second l'ouvre ---
   tapis.innerHTML = '<div class="carte"><div class="corps"><div class="face dos"></div><div class="face recto"><img alt=""></div></div><div class="nom"><i></i></div></div>';
@@ -144,12 +152,12 @@
   function montrer() {
     const p = tiree;
     planche.classList.add('change');
-    image.onload = () => planche.classList.remove('change');
-    planche.querySelectorAll('.mot').forEach(m => m.remove());
+    image.onload = () => { planche.classList.remove('change'); if (TEXTES === 'defile') derouler(p); };
+    arreter();
     calque.innerHTML = '';
     image.src = 'planches/' + p.f;
     calque.setAttribute('viewBox', '0 0 ' + p.l + ' ' + p.h);
-    calque.innerHTML = p.z;
+    if (TEXTES === 'survol') calque.innerHTML = p.z;
     // Un seul texte par zone, à place fixe : il paraît au survol, s'efface peu après le départ.
     const mots = {};
     calque.querySelectorAll('[data-mot]').forEach(zone => {
@@ -177,6 +185,48 @@
     vue.classList.add('ouverte');
   }
 
+  // --- Défilement : chaque texte paraît, reste pendant que le suivant arrive, s'efface à l'arrivée du troisième ---
+  let passage, defile = [];
+  function arreter() {
+    clearTimeout(passage);
+    defile = [];
+    planche.querySelectorAll('.mot').forEach(m => m.remove());
+  }
+  function derouler(p) {
+    arreter();
+    defile = p.o.map(([texte, x, y]) => {
+      const mot = document.createElement('div');
+      mot.className = 'mot furtif';
+      mot.textContent = texte;
+      planche.appendChild(mot);
+      return { mot, x: x / p.l, y: y / p.h };
+    });
+    placerTextes();
+    const suite = i => {
+      if (i > 1) defile[i - 2].mot.classList.remove('vu');
+      if (i < defile.length) defile[i].mot.classList.add('vu');
+      if (i <= defile.length) passage = setTimeout(suite, pas(p.o[Math.min(i, defile.length - 1)][0]), i + 1);
+    };
+    passage = setTimeout(suite, DEBUT, 0);
+  }
+  // Chaque texte sur son signe, sans sortir de l'image ni recouvrir les deux qui le précèdent.
+  function placerTextes() {
+    const l = planche.clientWidth, h = planche.clientHeight;
+    defile.forEach((t, i) => {
+      const L = t.mot.offsetWidth / 2 + 6, H = t.mot.offsetHeight / 2 + 4;
+      t.l = L; t.h = H;
+      t.px = Math.min(Math.max(t.x * l, L), l - L);
+      const voulu = Math.min(Math.max(t.y * h, H), h - H);
+      const avant = defile.slice(Math.max(0, i - 2), i).filter(a => Math.abs(a.px - t.px) < a.l + L);
+      const libre = y => y >= H && y <= h - H && avant.every(a => Math.abs(a.py - y) >= a.h + H - .5);
+      const choix = [voulu, ...avant.flatMap(a => [a.py - a.h - H, a.py + a.h + H])].filter(libre);
+      t.py = choix.length ? choix.reduce((a, b) => Math.abs(b - voulu) < Math.abs(a - voulu) ? b : a) : voulu;
+      t.mot.style.left = t.px + 'px';
+      t.mot.style.top = t.py + 'px';
+    });
+  }
+  new ResizeObserver(placerTextes).observe(planche);
+
   // Depuis la vue agrandie, plein écran compris : une autre carte, tirée au hasard.
   function autreCarte() {
     clearTimeout(attente);
@@ -197,6 +247,7 @@
   function fermer() {
     pleinEcran(false);
     vue.classList.remove('ouverte');
+    arreter();
     image.removeAttribute('src');
   }
 

@@ -81,7 +81,6 @@
 
 <nav>
   <a href="../">Galerie d'images</a>
-  <a href="./" class="active">Code</a>
 </nav>
 
 <section id="table">
@@ -100,7 +99,7 @@
   <div id="legende"></div>
 </div>
 
-<script src="planches.js?v=50316"></script>
+<script src="planches.js?v=18966"></script>
 <script>
   const HAUT = 1312 / 1199, PIED = 34;               // proportion d'une carte, place du titre dessous
 
@@ -122,7 +121,7 @@
     titre.textContent = p.t;
     recto.onload = () => { carte.classList.add('vue'); encore.classList.add('pret'); };
     recto.src = 'planches/' + p.f;
-    sous.textContent = 'Cliquez sur la carte pour l\'ouvrir, puis promenez la souris dessus';
+    sous.textContent = 'Cliquez sur la carte pour l\'ouvrir puis utilisez les flèches droite, gauche ou haut';
   }
   carte.addEventListener('click', () => { if (!tiree) tirer(); else if (carte.classList.contains('vue')) montrer(); });
   encore.addEventListener('click', () => {

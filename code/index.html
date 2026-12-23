@@ -126,7 +126,7 @@
   <div id="legende"></div>
 </div>
 
-<script src="planches.js?v=3059"></script>
+<script src="planches.js?v=52157"></script>
 <script>
   const HAUT = 1312 / 1199, PIED = 34;               // proportion d'une carte, place du titre dessous
 
@@ -219,7 +219,7 @@
         mot.attente = setTimeout(() => mot.classList.remove('vu'), e.pointerType === 'mouse' ? 1200 : 3000);
       });
     });
-    legende.innerHTML = '<strong></strong> · ← → pour tirer une autre carte · ↑ plein écran';
+    legende.innerHTML = '<strong></strong>';
     legende.querySelector('strong').textContent = p.t;
     vue.classList.add('ouverte');
     garderAllume(enRoute());

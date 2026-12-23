@@ -17,6 +17,14 @@
   nav a:hover, .pastille:hover { border-color: var(--accent); color: var(--accent); }
   nav a.active { border-color: var(--accent); color: var(--accent); background: #14202e; }
 
+  /* Le choix de la version */
+  .versions { display: flex; justify-content: center; width: max-content; max-width: 100%; margin: 0 auto; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); overflow: hidden; }
+  .versions button { background: none; border: none; color: var(--muted); font: inherit; font-size: 0.88rem; padding: 0.45rem 1rem; cursor: pointer; white-space: nowrap; transition: color 0.15s; }
+  .versions button + button { border-left: 1px solid var(--border); }
+  .versions button:hover { color: var(--text); }
+  .versions button[aria-pressed="true"] { color: var(--accent); background: #14202e; }
+  header + .versions { margin-top: 0.5rem; }
+
   /* La table */
   #table .barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.8rem; padding: 0 1rem 0.9rem; }
   #retirer { visibility: hidden; }
@@ -72,15 +80,31 @@
   #vue.seule #avant, #vue.seule #apres { display: none; }
   #legende { position: absolute; bottom: 0.9rem; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 0.9rem; padding: 0 1rem; }
   #legende strong { color: var(--text); font-weight: 600; }
+  #vue .versions { position: absolute; top: 0.8rem; left: 1.2rem; z-index: 2; }
+  /* Mots au survol : ni voix ni défilement. Voix seule : aucun mot sur l'image. */
+  #vue[data-version="survol"] #son, #vue[data-version="survol"] #auto, #vue[data-version="voix"] #son { display: none; }
+  #vue[data-version="voix"] #auto { right: 7.4rem; }
+  #vue[data-version="voix"] .mot { display: none; }
+  @media (max-width: 1180px), (max-aspect-ratio: 5/4) {
+    #vue .versions { top: auto; left: 50%; transform: translateX(-50%); bottom: 4rem; }
+    #planche img { max-height: 74vh; }
+  }
+  @media (max-height: 560px) and (min-aspect-ratio: 5/4) {      /* téléphone à l'horizontale : le choix en colonne, à gauche */
+    #vue .versions { flex-direction: column; border-radius: 14px; top: 0.8rem; bottom: auto; left: 0.8rem; transform: none; }
+    #vue .versions button + button { border-left: none; border-top: 1px solid var(--border); }
+    #planche img { max-height: 84vh; }
+  }
+  @media (max-width: 480px) { .versions button { font-size: 0.82rem; padding: 0.45rem 0.8rem; } }
   /* Plein écran : l'image, et des flèches discrètes */
   #vue.plein { background: #000; }
   #vue.plein #planche img { max-width: 100vw; max-height: 100vh; border-radius: 0; box-shadow: none; }
-  #vue.plein #legende, #vue.plein #fermer { display: none; }
+  #vue.plein #legende, #vue.plein #fermer, #vue.plein .versions { display: none; }
   #vue.plein .bouton { opacity: 0.45; text-shadow: 0 0 8px #000, 0 0 3px #000; z-index: 2; }
   #vue.plein .bouton:hover { opacity: 1; }
   #vue.plein #plein { right: 1rem; }
   #vue.plein #son { right: 4.2rem; }
   #vue.plein #auto { right: 7.2rem; }
+  #vue.plein[data-version="voix"] #auto { right: 4.2rem; }
 </style>
 </head>
 <body>
@@ -89,6 +113,10 @@
   <h1>Code</h1>
   <p id="sous">Cliquez sur la carte pour la tirer</p>
 </header>
+
+<div class="versions" role="group" aria-label="Version">
+  <button data-version="survol">Mots au survol</button><button data-version="defile">Mots et voix</button><button data-version="voix">Voix seule</button>
+</div>
 
 <nav>
   <a href="../">Galerie d'images</a>
@@ -111,10 +139,13 @@
   <button class="bouton" id="avant" title="Tirer une autre carte (&larr;)">&#8249;</button>
   <div id="planche"><img alt="" draggable="false"><svg preserveAspectRatio="none"></svg></div>
   <button class="bouton" id="apres" title="Tirer une autre carte (&rarr;)">&#8250;</button>
+  <div class="versions" role="group" aria-label="Version">
+    <button data-version="survol">Mots au survol</button><button data-version="defile">Mots et voix</button><button data-version="voix">Voix seule</button>
+  </div>
   <div id="legende"></div>
 </div>
 
-<script src="planches.js?v=61977"></script>
+<script src="planches.js?v=37352"></script>
 <script>
   const HAUT = 1312 / 1199, PIED = 34;               // proportion d'une carte, place du titre dessous
 
@@ -126,9 +157,12 @@
   let auto = false;                                  // défilement automatique : sans revoir une image avant la fin
   const vues = new Set();
 
-  // Les textes : 'defile' = ils passent d'eux-mêmes à l'ouverture de l'image, dans l'ordre de la phrase ;
-  //              'survol' = ils paraissent au passage de la souris.
-  const TEXTES = 'defile';
+  // Trois versions, au choix du lecteur :
+  //   'survol' = les textes paraissent au passage de la souris, sans voix ;
+  //   'defile' = ils passent d'eux-mêmes à l'ouverture de l'image, dans l'ordre de la phrase, avec la voix ;
+  //   'voix'   = la voix les dit, rien ne s'écrit sur l'image.
+  let version = 'defile';
+  try { const v = localStorage.getItem('code-version'); if (['survol', 'defile', 'voix'].includes(v)) version = v; } catch (e) {}
   const DEBUT = 1000;                                // temps laissé à l'image seule avant le premier texte (ms)
   const pas = mot => 1000 + 16 * mot.length;         // temps avant le texte suivant : un peu plus pour un long
 
@@ -165,18 +199,18 @@
   addEventListener('resize', disposer);
   disposer();
 
-  // --- Visionneuse : une carte du tirage, avec ses textes au survol ---
+  // --- Visionneuse : une carte du tirage, dans la version choisie ---
   function montrer() {
     const p = tiree;
     planche.classList.add('change');
     arreter();
-    const voix = TEXTES === 'defile' ? preparerVoix(p) : null;
-    image.onload = () => { planche.classList.remove('change'); if (TEXTES === 'defile') derouler(p, voix); };
+    const voix = version !== 'survol' ? preparerVoix(p) : null;
+    image.onload = () => { planche.classList.remove('change'); if (version !== 'survol') derouler(p, voix); };
     calque.innerHTML = '';
     image.onerror = () => { if (auto && vue.classList.contains('ouverte')) attente = setTimeout(autreCarte, 3000); };
     image.src = 'planches/' + p.f;
     calque.setAttribute('viewBox', '0 0 ' + p.l + ' ' + p.h);
-    if (TEXTES === 'survol') calque.innerHTML = p.z;
+    if (version === 'survol') calque.innerHTML = p.z;
     // Un seul texte par zone, à place fixe : il paraît au survol, s'efface peu après le départ.
     const mots = {};
     calque.querySelectorAll('[data-mot]').forEach(zone => {
@@ -218,7 +252,7 @@
   }
   async function derouler(p, voix) {
     const moi = seance;
-    await Promise.race([voix, new Promise(r => setTimeout(r, 3000))]);   // réseau lent : les textes n'attendent pas plus
+    await Promise.race([voix, new Promise(r => setTimeout(r, version === 'voix' ? 15000 : 3000))]);   // réseau lent : les textes n'attendent pas plus
     if (moi !== seance) return;
     defile = p.o.map(([texte, x, y]) => {
       const mot = document.createElement('div');
@@ -261,6 +295,7 @@
   // --- La voix : à chaque ouverture, au hasard, une femme, un homme, ou les deux qui alternent ---
   const bouton = document.getElementById('son');
   let muet = false, ctx, sortie, salle, partition = null, sources = [];
+  const sansVoix = () => version === 'survol' || (muet && version === 'defile');
   try { muet = localStorage.getItem('code-muet') === '1'; } catch (e) {}
 
   function ouvrirSon() {                             // à appeler dans un geste du lecteur, sinon le navigateur refuse
@@ -285,7 +320,7 @@
 
   async function preparerVoix(p) {
     partition = null;
-    if (muet || !p.v || !ouvrirSon()) return;
+    if (sansVoix() || !p.v || !ouvrirSon()) return;
     const moi = seance, tour = ['f', 'h', Math.random() < 0.5 ? 'fh' : 'hf'][Math.floor(Math.random() * 3)];
     const sons = {};
     try {
@@ -300,7 +335,7 @@
   }
 
   function dire(p, i) {                              // murmure le texte i ; rend le temps avant le suivant, 0 s'il reste muet
-    if (muet || !partition || partition.p !== p || ctx.state !== 'running') return 0;
+    if (sansVoix() || !partition || partition.p !== p || ctx.state !== 'running') return 0;
     const v = partition.tour[i % partition.tour.length], [debut, duree] = p.v[v][i];
     const s = ctx.createBufferSource();
     s.buffer = partition.sons[v];
@@ -335,6 +370,23 @@
     if (muet) taire(); else if (!partition && tiree) preparerVoix(tiree);
   });
   montrerSon();
+
+  // --- Le choix de la version, sur la page et dans la vue agrandie ---
+  const choix = document.querySelectorAll('.versions button');
+  function montrerVersion() {
+    vue.dataset.version = version;
+    choix.forEach(b => b.setAttribute('aria-pressed', b.dataset.version === version));
+  }
+  choix.forEach(b => b.addEventListener('click', () => {
+    b.blur();
+    if (b.dataset.version === version) return;
+    version = b.dataset.version;
+    try { localStorage.setItem('code-version', version); } catch (e) {}
+    montrerVersion();
+    if (auto && version === 'survol') basculerAuto();
+    if (vue.classList.contains('ouverte')) montrer();  // la même image reprend dans la nouvelle version
+  }));
+  montrerVersion();
 
   // --- Défilement automatique : l'image suivante arrive quand le dernier texte s'est évanoui ---
   const boutonAuto = document.getElementById('auto');
@@ -395,7 +447,7 @@
   window.addEventListener('keydown', e => {
     if (!vue.classList.contains('ouverte')) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') autreCarte();
-    else if (e.key === ' ') basculerAuto();
+    else if (e.key === ' ' && version !== 'survol') basculerAuto();
     else if (e.key === 'ArrowUp') pleinEcran(true);
     else if (e.key === 'ArrowDown') pleinEcran(false);
     else if (e.key === 'Escape') { if (vue.classList.contains('plein')) pleinEcran(false); else fermer(); }

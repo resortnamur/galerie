@@ -17,14 +17,6 @@
   nav a:hover, .pastille:hover { border-color: var(--accent); color: var(--accent); }
   nav a.active { border-color: var(--accent); color: var(--accent); background: #14202e; }
 
-  /* Le choix de la version */
-  .versions { display: flex; justify-content: center; width: max-content; max-width: 100%; margin: 0 auto; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); overflow: hidden; }
-  .versions button { background: none; border: none; color: var(--muted); font: inherit; font-size: 0.88rem; padding: 0.45rem 1rem; cursor: pointer; white-space: nowrap; transition: color 0.15s; }
-  .versions button + button { border-left: 1px solid var(--border); }
-  .versions button:hover { color: var(--text); }
-  .versions button[aria-pressed="true"] { color: var(--accent); background: #14202e; }
-  header + .versions { margin-top: 0.5rem; }
-
   /* La table */
   #table .barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.8rem; padding: 0 1rem 0.9rem; }
   #retirer { visibility: hidden; }
@@ -68,43 +60,33 @@
   #vue .bouton:hover { color: #fff; }
   #fermer { top: 0.5rem; right: 1rem; }
   #plein { top: 0.5rem; right: 4.2rem; font-size: 2rem !important; }
-  #son { top: 0.5rem; right: 7.4rem; font-size: 1.7rem !important; padding-top: 1.25rem !important; }
-  #son.muet { opacity: 0.45; text-decoration: line-through; }
-  #auto { top: 0.5rem; right: 10.4rem; padding-top: 1.45rem !important; }
-  #auto svg { display: block; width: 1.5rem; height: 1.5rem; fill: currentColor; }
-  #auto .pause, #auto.actif .lecture { display: none; }
-  #auto.actif .pause { display: block; }
-  #auto.actif { color: var(--or); opacity: 1 !important; }
   #avant { left: 0.5rem; top: 50%; transform: translateY(-50%); }
   #apres { right: 0.5rem; top: 50%; transform: translateY(-50%); }
   #vue.seule #avant, #vue.seule #apres { display: none; }
   #legende { position: absolute; bottom: 0.9rem; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 0.9rem; padding: 0 1rem; }
   #legende strong { color: var(--text); font-weight: 600; }
-  #vue .versions { position: absolute; top: 0.8rem; left: 1.2rem; z-index: 2; }
-  /* Mots au survol : ni voix ni défilement. Voix seule : aucun mot sur l'image. */
-  #vue[data-version="survol"] #son, #vue[data-version="survol"] #auto, #vue[data-version="voix"] #son { display: none; }
-  #vue[data-version="voix"] #auto { right: 7.4rem; }
+  /* Les options, derrière un bouton discret */
+  #options { top: 0.5rem; right: 7.4rem; opacity: 0.45; }
+  #options:hover, #options[aria-expanded="true"] { opacity: 1; }
+  #options svg { display: block; width: 1.6rem; height: 2rem; fill: currentColor; }
+  #menu { position: absolute; top: 4.4rem; right: 1rem; z-index: 3; display: none; flex-direction: column; min-width: 13.5rem; padding: 0.4rem 0; background: rgba(22, 27, 36, 0.96); border: 1px solid var(--border); border-radius: 12px; }
+  #menu.ouvert { display: flex; }
+  #menu button { background: none; border: none; color: var(--muted); font: inherit; font-size: 0.92rem; text-align: left; padding: 0.5rem 1.1rem 0.5rem 2.1rem; cursor: pointer; position: relative; }
+  #menu button:hover { color: var(--text); }
+  #menu button[aria-checked="true"] { color: var(--accent); }
+  #menu button[aria-checked="true"]::before { content: "✓"; position: absolute; left: 0.9rem; }
+  #menu #auto { border-top: 1px solid var(--border); margin-top: 0.35rem; padding-top: 0.75rem; }
+  /* Voix seule : aucun mot sur l'image. */
   #vue[data-version="voix"] .mot { display: none; }
-  @media (max-width: 1180px), (max-aspect-ratio: 5/4) {
-    #vue .versions { top: auto; left: 50%; transform: translateX(-50%); bottom: 4rem; }
-    #planche img { max-height: 74vh; }
-  }
-  @media (max-height: 560px) and (min-aspect-ratio: 5/4) {      /* téléphone à l'horizontale : le choix en colonne, à gauche */
-    #vue .versions { flex-direction: column; border-radius: 14px; top: 0.8rem; bottom: auto; left: 0.8rem; transform: none; }
-    #vue .versions button + button { border-left: none; border-top: 1px solid var(--border); }
-    #planche img { max-height: 84vh; }
-  }
-  @media (max-width: 480px) { .versions button { font-size: 0.82rem; padding: 0.45rem 0.8rem; } }
+  #vue[data-version="survol"] #auto, #vue:not([data-version="defile"]) #son { display: none; }
   /* Plein écran : l'image, et des flèches discrètes */
   #vue.plein { background: #000; }
   #vue.plein #planche img { max-width: 100vw; max-height: 100vh; border-radius: 0; box-shadow: none; }
-  #vue.plein #legende, #vue.plein #fermer, #vue.plein .versions { display: none; }
+  #vue.plein #legende, #vue.plein #fermer { display: none; }
   #vue.plein .bouton { opacity: 0.45; text-shadow: 0 0 8px #000, 0 0 3px #000; z-index: 2; }
   #vue.plein .bouton:hover { opacity: 1; }
   #vue.plein #plein { right: 1rem; }
-  #vue.plein #son { right: 4.2rem; }
-  #vue.plein #auto { right: 7.2rem; }
-  #vue.plein[data-version="voix"] #auto { right: 4.2rem; }
+  #vue.plein #options { right: 4.2rem; }
 </style>
 </head>
 <body>
@@ -113,10 +95,6 @@
   <h1>Code</h1>
   <p id="sous">Cliquez sur la carte pour la tirer</p>
 </header>
-
-<div class="versions" role="group" aria-label="Version">
-  <button data-version="survol">Mots au survol</button><button data-version="defile">Mots et voix</button><button data-version="voix">Voix seule</button>
-</div>
 
 <nav>
   <a href="../">Galerie d'images</a>
@@ -130,22 +108,25 @@
 </section>
 
 <div id="vue">
-  <button class="bouton" id="auto" title="Défilement automatique (espace)">
-    <svg class="lecture" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="pause" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>
+  <button class="bouton" id="options" title="Options" aria-haspopup="true" aria-expanded="false">
+    <svg viewBox="0 0 24 30"><circle cx="4" cy="15" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="20" cy="15" r="2"/></svg>
   </button>
-  <button class="bouton" id="son" title="Couper la voix">&#9834;</button>
   <button class="bouton" id="plein" title="Plein écran (&uarr;)">&uarr;</button>
   <button class="bouton" id="fermer" title="Fermer (Échap)">&times;</button>
   <button class="bouton" id="avant" title="Tirer une autre carte (&larr;)">&#8249;</button>
   <div id="planche"><img alt="" draggable="false"><svg preserveAspectRatio="none"></svg></div>
   <button class="bouton" id="apres" title="Tirer une autre carte (&rarr;)">&#8250;</button>
-  <div class="versions" role="group" aria-label="Version">
-    <button data-version="survol">Mots au survol</button><button data-version="defile">Mots et voix</button><button data-version="voix">Voix seule</button>
+  <div id="menu" role="menu">
+    <button role="menuitemradio" data-version="voix">Voix seule</button>
+    <button role="menuitemradio" data-version="defile">Mots et voix</button>
+    <button role="menuitemradio" data-version="survol">Mots au survol</button>
+    <button role="menuitemcheckbox" id="auto" title="Barre d'espace">Défilement automatique</button>
+    <button role="menuitemcheckbox" id="son">Voix</button>
   </div>
   <div id="legende"></div>
 </div>
 
-<script src="planches.js?v=37352"></script>
+<script src="planches.js?v=3059"></script>
 <script>
   const HAUT = 1312 / 1199, PIED = 34;               // proportion d'une carte, place du titre dessous
 
@@ -154,39 +135,44 @@
   const image = planche.querySelector('img'), calque = planche.querySelector('svg');
   const legende = document.getElementById('legende'), bascule = document.getElementById('plein');
   let tiree = null, attente;
-  let auto = false;                                  // défilement automatique : sans revoir une image avant la fin
+  let auto = true;                                   // défilement automatique, en marche d'office : sans revoir une image avant la fin
   const vues = new Set();
 
-  // Trois versions, au choix du lecteur :
-  //   'survol' = les textes paraissent au passage de la souris, sans voix ;
-  //   'defile' = ils passent d'eux-mêmes à l'ouverture de l'image, dans l'ordre de la phrase, avec la voix ;
-  //   'voix'   = la voix les dit, rien ne s'écrit sur l'image.
-  let version = 'defile';
-  try { const v = localStorage.getItem('code-version'); if (['survol', 'defile', 'voix'].includes(v)) version = v; } catch (e) {}
+  // Trois versions. La première est celle de toute nouvelle visite ; les autres se choisissent dans le menu :
+  //   'voix'   = la voix dit les textes, rien ne s'écrit sur l'image ;
+  //   'defile' = les textes passent aussi à l'écran, dans l'ordre de la phrase ;
+  //   'survol' = ils paraissent au passage de la souris, sans voix ni défilement.
+  let version = 'voix';
+  const enRoute = () => auto && version !== 'survol';
   const DEBUT = 1000;                                // temps laissé à l'image seule avant le premier texte (ms)
   const pas = mot => 1000 + 16 * mot.length;         // temps avant le texte suivant : un peu plus pour un long
 
-  // --- Une carte, face cachée : un clic la tire au hasard, un second l'ouvre ---
+  // --- Une carte, face cachée : un clic la tire au hasard, la retourne et l'ouvre ---
   tapis.innerHTML = '<div class="carte"><div class="corps"><div class="face dos"></div><div class="face recto"><img alt=""></div></div><div class="nom"><i></i></div></div>';
   const carte = tapis.firstChild, recto = carte.querySelector('img'), titre = carte.querySelector('i');
   setTimeout(() => carte.classList.add('posee'), 80);
 
-  function tirer() {
+  function tirer(ouvrir) {
     let p;
     do { const a = new Uint32Array(1); crypto.getRandomValues(a); p = PLANCHES[a[0] % PLANCHES.length]; } while (p === tiree || (auto && vues.has(p)));
     tiree = p;
     vues.add(p);
     if (vues.size >= PLANCHES.length) vues.clear();   // toutes vues : on recommence
     titre.textContent = p.t;
-    recto.onload = () => { carte.classList.add('vue'); encore.classList.add('pret'); };
+    recto.onload = () => { carte.classList.add('vue'); encore.classList.add('pret'); if (ouvrir) attente = setTimeout(montrer, 1700); };   // le temps de voir la carte se retourner
     recto.src = 'planches/' + p.f;
     sous.textContent = 'Cliquez sur l\'image ← → ↑';
   }
-  carte.addEventListener('click', () => { if (!tiree) tirer(); else if (carte.classList.contains('vue')) montrer(); });
+  carte.addEventListener('click', () => {
+    if (!sansVoix()) ouvrirSon();                    // le son ne s'autorise que pendant le clic
+    if (!tiree) tirer(true);
+    else if (carte.classList.contains('vue')) { clearTimeout(attente); montrer(); }
+  });
   encore.addEventListener('click', () => {
+    if (!sansVoix()) ouvrirSon();
     carte.classList.remove('vue');
     clearTimeout(attente);
-    attente = setTimeout(tirer, 750);                // le temps que la carte se retourne
+    attente = setTimeout(tirer, 750, true);                // le temps que la carte se retourne
   });
 
   function disposer() {
@@ -207,7 +193,7 @@
     const voix = version !== 'survol' ? preparerVoix(p) : null;
     image.onload = () => { planche.classList.remove('change'); if (version !== 'survol') derouler(p, voix); };
     calque.innerHTML = '';
-    image.onerror = () => { if (auto && vue.classList.contains('ouverte')) attente = setTimeout(autreCarte, 3000); };
+    image.onerror = () => { if (enRoute() && vue.classList.contains('ouverte')) attente = setTimeout(autreCarte, 3000); };
     image.src = 'planches/' + p.f;
     calque.setAttribute('viewBox', '0 0 ' + p.l + ' ' + p.h);
     if (version === 'survol') calque.innerHTML = p.z;
@@ -236,7 +222,7 @@
     legende.innerHTML = '<strong></strong> · ← → pour tirer une autre carte · ↑ plein écran';
     legende.querySelector('strong').textContent = p.t;
     vue.classList.add('ouverte');
-    if (auto) garderAllume(true);
+    garderAllume(enRoute());
   }
 
   // --- Défilement : chaque texte paraît, reste pendant que le suivant arrive, s'efface à l'arrivée du troisième ---
@@ -359,32 +345,35 @@
   }
 
   function montrerSon() {
-    bouton.classList.toggle('muet', muet);
-    bouton.title = muet ? 'Rétablir la voix' : 'Couper la voix';
+    bouton.setAttribute('aria-checked', !muet);
   }
   bouton.addEventListener('click', () => {
     muet = !muet;
     try { localStorage.setItem('code-muet', muet ? '1' : '0'); } catch (e) {}
     montrerSon();
-    bouton.blur();
     if (muet) taire(); else if (!partition && tiree) preparerVoix(tiree);
   });
   montrerSon();
 
-  // --- Le choix de la version, sur la page et dans la vue agrandie ---
-  const choix = document.querySelectorAll('.versions button');
+  // --- Les options : un menu derrière un bouton discret ---
+  const menu = document.getElementById('menu'), boutonMenu = document.getElementById('options');
+  const choix = menu.querySelectorAll('[data-version]');
+  function ouvrirMenu(oui) {
+    menu.classList.toggle('ouvert', oui);
+    boutonMenu.setAttribute('aria-expanded', oui);
+    if (!oui) document.activeElement.blur();         // sinon la barre d'espace agirait sur le bouton
+  }
   function montrerVersion() {
     vue.dataset.version = version;
-    choix.forEach(b => b.setAttribute('aria-pressed', b.dataset.version === version));
+    choix.forEach(b => b.setAttribute('aria-checked', b.dataset.version === version));
   }
+  boutonMenu.addEventListener('click', () => ouvrirMenu(!menu.classList.contains('ouvert')));
+  menu.addEventListener('click', () => ouvrirMenu(false));
   choix.forEach(b => b.addEventListener('click', () => {
-    b.blur();
     if (b.dataset.version === version) return;
     version = b.dataset.version;
-    try { localStorage.setItem('code-version', version); } catch (e) {}
     montrerVersion();
-    if (auto && version === 'survol') basculerAuto();
-    if (vue.classList.contains('ouverte')) montrer();  // la même image reprend dans la nouvelle version
+    montrer();                                       // la même image reprend dans la nouvelle version
   }));
   montrerVersion();
 
@@ -396,21 +385,20 @@
       if (oui && !veille && navigator.wakeLock) {
         veille = await navigator.wakeLock.request('screen');
         veille.addEventListener('release', () => { veille = null; });
-        if (!auto || !vue.classList.contains('ouverte')) veille.release();
+        if (!enRoute() || !vue.classList.contains('ouverte')) veille.release();
       } else if (!oui && veille) veille.release();
     } catch (e) {}
   }
   function basculerAuto() {
     auto = !auto;
-    boutonAuto.classList.toggle('actif', auto);
-    boutonAuto.title = auto ? 'Arrêter le défilement automatique (espace)' : 'Défilement automatique (espace)';
-    boutonAuto.blur();
-    garderAllume(auto);
+    boutonAuto.setAttribute('aria-checked', auto);
+    garderAllume(enRoute());
     if (fini) { clearTimeout(passage); if (auto) autreCarte(); }   // textes déjà passés : on enchaîne tout de suite
   }
+  boutonAuto.setAttribute('aria-checked', auto);
   boutonAuto.addEventListener('click', basculerAuto);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && auto && vue.classList.contains('ouverte')) garderAllume(true);
+    if (!document.hidden && enRoute() && vue.classList.contains('ouverte')) garderAllume(true);
   });
 
   // Depuis la vue agrandie, plein écran compris : une autre carte, tirée au hasard.
@@ -432,6 +420,7 @@
 
   function fermer() {
     pleinEcran(false);
+    ouvrirMenu(false);
     vue.classList.remove('ouverte');
     clearTimeout(attente);
     arreter();
@@ -443,6 +432,9 @@
   document.getElementById('avant').addEventListener('click', autreCarte);
   document.getElementById('apres').addEventListener('click', autreCarte);
   bascule.addEventListener('click', () => { pleinEcran(!vue.classList.contains('plein')); bascule.blur(); });
+  vue.addEventListener('click', e => {               // un clic à côté ferme d'abord le menu
+    if (menu.classList.contains('ouvert') && !menu.contains(e.target) && !boutonMenu.contains(e.target)) { ouvrirMenu(false); e.stopPropagation(); }
+  }, true);
   vue.addEventListener('click', e => { if (e.target === vue && !vue.classList.contains('plein')) fermer(); });
   window.addEventListener('keydown', e => {
     if (!vue.classList.contains('ouverte')) return;
@@ -450,7 +442,7 @@
     else if (e.key === ' ' && version !== 'survol') basculerAuto();
     else if (e.key === 'ArrowUp') pleinEcran(true);
     else if (e.key === 'ArrowDown') pleinEcran(false);
-    else if (e.key === 'Escape') { if (vue.classList.contains('plein')) pleinEcran(false); else fermer(); }
+    else if (e.key === 'Escape') { if (menu.classList.contains('ouvert')) ouvrirMenu(false); else if (vue.classList.contains('plein')) pleinEcran(false); else fermer(); }
     else return;
     e.preventDefault();
   }, true);
